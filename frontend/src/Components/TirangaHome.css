@@ -1,0 +1,131 @@
+* {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  
+  body {
+    margin: 0;
+  }
+  
+  .app {
+    min-height: 100vh;
+    background: #0e1a2b;
+    color: white;
+    padding-bottom: 90px;
+  }
+  
+  /* Header */
+  .header {
+    background: #1f2d4d;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .logo {
+    color: #4cc3ff;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  
+  /* Banner */
+  .banner {
+    margin: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .banner-title {
+    font-size: 18px;
+    margin: 0;
+  }
+  
+  .banner-amount {
+    font-size: 30px;
+    font-weight: 800;
+    color: #ffd86b;
+    margin: 4px 0;
+  }
+  
+  .banner-sub {
+    font-size: 13px;
+    opacity: 0.8;
+  }
+  
+  .banner-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+  }
+  
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 0 16px;
+  }
+  
+  .card {
+    min-height: 90px;
+    border-radius: 16px;
+    padding: 14px;
+    background: linear-gradient(135deg, #3a7bd5, #3a6073);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-weight: 600;
+  }
+  
+  .card-icon {
+    font-size: 24px;
+    align-self: flex-end;
+  }
+  
+  /* Floating Chat */
+  .chat-btn {
+    position: fixed;
+    right: 16px;
+    bottom: 95px;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: none;
+    background: #1da1f2;
+    font-size: 22px;
+    color: white;
+  }
+  
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0b1626;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0;
+    font-size: 12px;
+  }
+  
+  .bottom-nav div {
+    text-align: center;
+  }
+  
+  .highlight {
+    color: #ffd86b;
+    font-weight: 700;
+  }
+  

@@ -1,0 +1,114 @@
+/* BACKDROP */
+.popup-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  
+  /* POPUP */
+  .popup-container {
+    position: relative;
+    width: 92%;
+    max-width: 380px;
+    max-height: 85vh;
+    background: #2f3b78;
+    border-radius: 18px;
+    padding: 18px;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  
+  /* CLOSE BUTTON */
+  .popup-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: #4fb28f;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+  }
+  
+  /* TEXT */
+  .popup-title {
+    text-align: center;
+    color: #fff;
+    margin-top: 30px;
+  }
+  
+  .popup-subtitle {
+    text-align: center;
+    color: #cfd6ff;
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+  
+  /* DEPOSIT CARD */
+  .deposit-card {
+    background: #3e4d92;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  
+  .row {
+    display: flex;
+    justify-content: space-between;
+    color: #fff;
+  }
+  
+  .bonus {
+    color: #ffd76a;
+    font-weight: bold;
+  }
+  
+  .action-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  
+  .progress {
+    background: #1f2a55;
+    padding: 6px 10px;
+    border-radius: 20px;
+    color: #fff;
+    font-size: 12px;
+  }
+  
+  .deposit-btn {
+    flex: 1;
+    background: #5fb091;
+    border: none;
+    color: #fff;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  
+  /* FOOTER */
+  .popup-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    color: #fff;
+  }
+  
+  .activity-btn {
+    background: #5fb091;
+    border: none;
+    padding: 10px 16px;
+    color: #fff;
+    border-radius: 10px;
+  }
+  
