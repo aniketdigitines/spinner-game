@@ -4,17 +4,17 @@ const mongoose = require('mongoose');
 const SpinnerResultSchema = new mongoose.Schema({
   spinnerId: {
     type: String,
-    required: true
+    required: true,
   },
   winner: {
     type: Number,
-    required: true
+    required: true,
   },
   winningColor: { type: String },
   createdAt: {
     type: Date,
-    default: Date.now
-  }
+    default: Date.now,
+  },
 });
 
 module.exports = mongoose.model('SpinnerResult', SpinnerResultSchema);

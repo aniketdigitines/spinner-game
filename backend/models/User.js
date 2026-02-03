@@ -4,9 +4,14 @@ const userSchema = new mongoose.Schema(
   {
     username: {
       type: String,
-      required: [true, 'Username is required'],
+      required: [true, 'Phone number is required'],
       unique: true,
       trim: true,
+    },
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
     },
     password: {
       type: String,
@@ -16,6 +21,11 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: [0, 'Wallet balance cannot be negative'],
+    },
+    status: {
+      type: String,
+      enum: ['active', 'inactive', 'banned'],
+      default: 'active',
     },
   },
   {

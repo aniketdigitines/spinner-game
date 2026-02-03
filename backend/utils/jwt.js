@@ -1,12 +1,13 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET_KEY = 'your-secret-key';
+const JWT_SECRET_KEY =
+  process.env.JWT_SECRET || 'your-secret-key-CHANGE-THIS-IN-PROD';
 
 const generateJwtToken = (payload) => {
   if (typeof payload !== 'object' || payload === null) {
     throw new Error('Payload must be a non-null object');
   }
-  const token = jwt.sign(payload, JWT_SECRET_KEY, { expiresIn: '1h' });
+  const token = jwt.sign(payload, JWT_SECRET_KEY, { expiresIn: '7d' });
 
   return token;
 };

@@ -1,6 +1,7 @@
 const { v4 } = require('uuid');
 const Bid = require('../models/Bid');
 const SpinnerResult = require('../models/SpinnerResult');
+const User = require('../models/User');
 
 let spinnerState = {
   timer: 30,
@@ -17,43 +18,58 @@ const calculatePotentialProfit = (number, bids) => {
   let profit = 0;
 
   // Determine color for this number (1-based index adjusted to 0-based mod)
-  // Number 1 => index 0 (red)
-  // Number 5 => index 4 (yellow)
-  // Number 6 => index 0 (red)
   const numberColor = colorMap[(number - 1) % colorMap.length];
 
   for (const bid of bids) {
-    switch (bid.betType) {
-      case 'number':
-        // If user bet on the winning number, house loses (payout 10x assumed from original code "bid.betAmount * 10")
-        if (parseInt(bid.betValue) === number) {
-          profit -= bid.betAmount * 9; // Original said * 10, meaning 9x net loss + original bet return? Or 10x loss? Usually payout is 9:1 or 10:1. Code said `profit -= bid.betAmount * 10`. Let's stick to original logic but be careful.
-          // If I bet 100, and win 1000. House loses 900.
-          // The previous code: `profit -= bid.betAmount * 10`. That means house pays out 10x stake. Net change = -10x. Plus original stake?
-          // Usually: lose = +bet. win = -payout.
-          // "profit -= bid.betAmount * 10" implies total payout is 10x.
-        } else {
-          profit += bid.betAmount;
-        }
-        break;
-      case 'color':
-        // If user bet on the winning color
-        if (bid.betValue === numberColor) {
-          // Original code: `profit -= bid.betAmount * 2`.
-          // Color usually pays 2x or 3x? 5 colors means probability is 1/5. Payout should be 5x technically if fair.
-          // But original code had `profit -= bid.betAmount * 2`. It seems very high house edge if payout is only 2x for 1/5 chance.
-          // Leaving it as 2x as per original code, but this logic is unfair to players.
-          // Wait, if colors are ['red', 'black', 'white', 'green', 'yellow'], that's 5 colors.
-          // If payout is 2x, RTP is 40%. Exceptionally low.
-          // However, I will preserve logic for now, just fixing the indexing bugs.
-          profit -= bid.betAmount * 2;
-        } else {
-          profit += bid.betAmount;
-        }
-        break;
+    if (bid.betType === 'number') {
+      if (parseInt(bid.betValue) === number) {
+        profit -= bid.betAmount * 9;
+      } else {
+        profit += bid.betAmount;
+      }
+    } else if (bid.betType === 'color') {
+      if (bid.betValue === numberColor) {
+        profit -= bid.betAmount * 2;
+      } else {
+        profit += bid.betAmount;
+      }
     }
   }
   return profit;
+};
+
+const processPayouts = async (prizeNumber, winningColor, spinnerId) => {
+  try {
+    const bids = await Bid.find({ spinnerId });
+
+    if (bids.length === 0) return;
+
+    const bulkOps = [];
+
+    for (const bid of bids) {
+      let winAmount = 0;
+      if (bid.betType === 'number' && parseInt(bid.betValue) === prizeNumber) {
+        winAmount = bid.betAmount * 9;
+      } else if (bid.betType === 'color' && bid.betValue === winningColor) {
+        winAmount = bid.betAmount * 2;
+      }
+
+      if (winAmount > 0) {
+        bulkOps.push({
+          updateOne: {
+            filter: { _id: bid.userId },
+            update: { $inc: { walletBalance: winAmount } },
+          },
+        });
+      }
+    }
+
+    if (bulkOps.length > 0) {
+      await User.bulkWrite(bulkOps);
+    }
+  } catch (error) {
+    console.error('Payout processing error:', error);
+  }
 };
 
 const getMostProfitableNumber = (bids) => {
@@ -99,7 +115,7 @@ const startGameLoop = (io) => {
         // Start the break time after the spin
         spinnerState.isBreakTime = true;
         spinnerState.mustSpin = false;
-        spinnerState.timer = 30; // 30 seconds break
+        spinnerState.timer = 15; // 15 seconds break to see results
 
         // Show "Please wait"
         io.emit('pleaseWait', true);
@@ -112,8 +128,14 @@ const startGameLoop = (io) => {
           const prizeNumber = getMostProfitableNumber(bids);
 
           // Determine the winning color based on prizeNumber
-          // Fix: Correct array indexing
           const winningColor = colorMap[(prizeNumber - 1) % colorMap.length];
+
+          // Process Payouts
+          await processPayouts(
+            prizeNumber,
+            winningColor,
+            spinnerState.spinnerId,
+          );
 
           // Update the spinnerState with the winner number and color
           spinnerState.winner = { prizeNumber, winningColor };

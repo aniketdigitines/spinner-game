@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
 const upiDataSchema = new mongoose.Schema(
   {
@@ -11,8 +11,8 @@ const upiDataSchema = new mongoose.Schema(
       required: true,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-const UpiData = mongoose.model("UpiData", upiDataSchema);
+const UpiData = mongoose.model('UpiData', upiDataSchema);
 module.exports = UpiData;

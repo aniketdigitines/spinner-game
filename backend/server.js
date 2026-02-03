@@ -1,11 +1,11 @@
 require('dotenv').config();
 const express = require('express');
-const bodyParser = require('body-parser');
 const cors = require('cors');
 const http = require('http');
 const fileUpload = require('express-fileupload');
 const path = require('path');
 const dns = require('dns');
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 
 const connectDB = require('./config/db');
 const { startGameLoop, handleConnection } = require('./services/gameService');
@@ -14,36 +14,28 @@ const { startGameLoop, handleConnection } = require('./services/gameService');
 connectDB();
 
 const app = express();
-const PORT = process.env.PORT || 9090;
+const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(cors()); // Allow all origins for now
-app.use(bodyParser.json());
-app.use(fileUpload());
+app.use(express.json());
+app.use(fileUpload({ createParentPath: true })); // For handling file uploads
 
-// Serve static files
-const publicPath = path.join(__dirname, 'public');
-app.use(express.static(publicPath));
-app.use('/storage', express.static('storage'));
+app.use(
+  '/images',
+  express.static(path.join(__dirname, 'public/uploads/images')),
+);
 
 // Routes
-app.get('/images/:imageName', (req, res) => {
-  const imageName = req.params.imageName;
-  res.sendFile(path.join(publicPath, imageName));
-});
-
-app.use('/api/users', require('./routes/users'));
-app.use('/api/bids', require('./routes/bids'));
-app.use('/api', require('./routes/wallet'));
-app.use('/api', require('./routes/withdrawls'));
-app.use('/api', require('./routes/admin'));
+app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/users', require('./routes/userRoutes'));
+app.use('/api/game', require('./routes/gameRoutes'));
+app.use('/api/wallet', require('./routes/walletRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
 
 app.get('/', (req, res) => {
   res.send('API is running...');
 });
-
-// Fix for some environments
-dns.setServers(['8.8.8.8', '8.8.4.4']);
 
 // Create HTTP server & Socket.io
 const server = http.createServer(app);
