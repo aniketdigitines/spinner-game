@@ -128,15 +128,15 @@ exports.getPendingWithdrawals = async (req, res) => {
  * @access  Private (Admin)
  */
 exports.handleWithdrawal = async (req, res) => {
-  const { status, reason } = req.body; // 'Approved' or 'Rejected'
+  const { status, reason } = req.body; // 'Approved' or 'Denied'
   const { id } = req.params; // Withdrawal ID
 
-  // Note: Model uses Capitalized 'Approved'/'Rejected'. Let's normalize or respect it.
-  // The previous code utilized 'Approved'/'Rejected'.
-  if (!['Approved', 'Rejected'].includes(status)) {
+  // Note: Model uses Capitalized 'Approved'/'Denied'. Let's normalize or respect it.
+  // The previous code utilized 'Approved'/'Denied'.
+  if (!['Approved', 'Denied'].includes(status)) {
     return res
       .status(400)
-      .json({ message: 'Invalid status. Use Approved or Rejected.' });
+      .json({ message: 'Invalid status. Use Approved or Denied.' });
   }
 
   try {
@@ -153,8 +153,8 @@ exports.handleWithdrawal = async (req, res) => {
       request.notes = (request.notes || '') + ' [Admin Note: ' + reason + ']';
     await request.save();
 
-    // If rejected, refund the user
-    if (status === 'Rejected') {
+    // If denied, refund the user
+    if (status === 'Denied') {
       await User.findByIdAndUpdate(request.userId, {
         $inc: { walletBalance: request.amount },
       });

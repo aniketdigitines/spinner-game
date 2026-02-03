@@ -4,14 +4,14 @@ const SpinnerResult = require('../models/SpinnerResult');
 const User = require('../models/User');
 
 let spinnerState = {
-  timer: 30,
+  timer: 30, // Betting time
   mustSpin: false,
   spinnerId: v4(),
-  isBreakTime: false,
+  isBreakTime: false, // True during spinning/result phase
   winner: null,
 };
 
-// Colors mapping: 1-20 map to these 5 colors
+// Colors mapping: 1-10 map to these 5 colors
 const colorMap = ['red', 'black', 'white', 'green', 'yellow'];
 
 const calculatePotentialProfit = (number, bids) => {
@@ -37,47 +37,13 @@ const calculatePotentialProfit = (number, bids) => {
   }
   return profit;
 };
-
-const processPayouts = async (prizeNumber, winningColor, spinnerId) => {
-  try {
-    const bids = await Bid.find({ spinnerId });
-
-    if (bids.length === 0) return;
-
-    const bulkOps = [];
-
-    for (const bid of bids) {
-      let winAmount = 0;
-      if (bid.betType === 'number' && parseInt(bid.betValue) === prizeNumber) {
-        winAmount = bid.betAmount * 9;
-      } else if (bid.betType === 'color' && bid.betValue === winningColor) {
-        winAmount = bid.betAmount * 2;
-      }
-
-      if (winAmount > 0) {
-        bulkOps.push({
-          updateOne: {
-            filter: { _id: bid.userId },
-            update: { $inc: { walletBalance: winAmount } },
-          },
-        });
-      }
-    }
-
-    if (bulkOps.length > 0) {
-      await User.bulkWrite(bulkOps);
-    }
-  } catch (error) {
-    console.error('Payout processing error:', error);
-  }
-};
-
+// ... existing code ...
 const getMostProfitableNumber = (bids) => {
   let maxProfit = Number.NEGATIVE_INFINITY;
   let bestNumbers = [];
 
-  // Check all possible outcomes (1-20)
-  for (let number = 1; number <= 20; number++) {
+  // Check all possible outcomes (1-10)
+  for (let number = 1; number <= 10; number++) {
     const profit = calculatePotentialProfit(number, bids);
     if (profit > maxProfit) {
       maxProfit = profit;
@@ -88,11 +54,40 @@ const getMostProfitableNumber = (bids) => {
   }
 
   // If no bets, random number
-  if (bestNumbers.length === 0) return Math.floor(Math.random() * 20) + 1;
+  if (bestNumbers.length === 0) return Math.floor(Math.random() * 10) + 1;
 
   // Select a random number from the bestNumbers array (to avoid predictability)
   const randomIndex = Math.floor(Math.random() * bestNumbers.length);
   return bestNumbers[randomIndex];
+};
+
+const processPayouts = async (prizeNumber, winningColor, spinnerId) => {
+  try {
+    const bids = await Bid.find({ spinnerId });
+
+    for (const bid of bids) {
+      let winAmount = 0;
+
+      if (bid.betType === 'number') {
+        if (parseInt(bid.betValue) === prizeNumber) {
+          winAmount = bid.betAmount * 9;
+        }
+      } else if (bid.betType === 'color') {
+        if (bid.betValue === winningColor) {
+          winAmount = bid.betAmount * 2;
+        }
+      }
+
+      if (winAmount > 0) {
+        await User.findByIdAndUpdate(bid.userId, {
+          $inc: { walletBalance: winAmount },
+        });
+        console.log(`User ${bid.userId} won ${winAmount}`);
+      }
+    }
+  } catch (error) {
+    console.error('Error processing payouts:', error);
+  }
 };
 
 const startGameLoop = (io) => {
@@ -103,19 +98,19 @@ const startGameLoop = (io) => {
       io.emit('spinnerState', spinnerState);
     } else {
       if (spinnerState.isBreakTime) {
-        // End of break time, start a new spin cycle
+        // End of Spinning/Result Phase -> Start New Betting Round
         spinnerState.isBreakTime = false;
-        spinnerState.mustSpin = true;
-        spinnerState.timer = 30;
+        spinnerState.mustSpin = false;
+        spinnerState.timer = 30; // 30s Betting
         spinnerState.winner = null;
 
         // Generate a new spinnerId for the next spin
         spinnerState.spinnerId = v4();
       } else {
-        // Start the break time after the spin
+        // End of Betting Phase -> Start Spinning/Result Phase
         spinnerState.isBreakTime = true;
-        spinnerState.mustSpin = false;
-        spinnerState.timer = 15; // 15 seconds break to see results
+        spinnerState.mustSpin = true; // Trigger spin on frontend
+        spinnerState.timer = 10; // 10s for Spin animation + Result display
 
         // Show "Please wait"
         io.emit('pleaseWait', true);
@@ -124,7 +119,7 @@ const startGameLoop = (io) => {
         try {
           const bids = await Bid.find({ spinnerId: spinnerState.spinnerId });
 
-          // Predict the most profitable number
+          // Predict the most profitable number (1-10)
           const prizeNumber = getMostProfitableNumber(bids);
 
           // Determine the winning color based on prizeNumber

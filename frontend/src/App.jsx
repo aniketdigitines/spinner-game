@@ -1,78 +1,135 @@
-import React, { useState } from 'react';
-import {
-  BrowserRouter as Router,
-  Route,
-  Routes,
-  Navigate,
-} from 'react-router-dom';
-import RouletteWheel from './Components/RouletteWheel.jsx';
-import Login from './Components/Login.jsx';
-import WalletScreen from './Components/Wallet.jsx';
-import TransactionHistory from './Components/TransactionHistory.jsx';
-import AdminPanel from './Components/Admin/Transactions.jsx';
-import WithdrawalScreen from './Components/Withdrawal.jsx';
-import AdminWithdrawalRequests from './Components/Admin/Withdrawls.jsx';
-import UpdateUpi from './Components/Admin/UpdateUpi.jsx';
-import Register from './Components/Register.jsx';
-import TirangaHome from './Components/TirangaHome.jsx';
-import EarningsChart from './Components/EarningsChart.jsx';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Game from './pages/Game';
+import Wallet from './pages/Wallet';
+import History from './pages/History';
+import Profile from './pages/Profile';
 
-function App() {
-  const [token, setToken] = useState(localStorage.getItem('token'));
+// Admin Pages
+import { AdminLayout } from './layout/AdminLayout';
+import Dashboard from './pages/admin/Dashboard';
+import Deposits from './pages/admin/Deposits';
+import Withdrawals from './pages/admin/Withdrawals';
+import Settings from './pages/admin/Settings';
 
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+// ... existing code ...
+  if (!user) return <Navigate to="/login" replace />;
+
+  return children;
+};
+
+const AdminRoute = () => {
+    const { user, loading } = useAuth();
+    if (loading) return <div>Loading...</div>;
+    return user && user.role === 'admin' ? (
+        <AdminLayout>
+            <Outlet />
+        </AdminLayout>
+    ) : <Navigate to="/" />;
+};
+
+export default function App() {
   return (
-    <Router>
-      <Routes>
-        {/* Route for Login */}
-        <Route path="/login" element={<Login setToken={setToken} />} />
-        {/* Protected Route for RouletteWheel */}
-        <Route
-          path="/roulette"
-          element={token ? <RouletteWheel /> : <Navigate to="/login" />}
-        />
-        <Route
-          path="/wallet"
-          element={token ? <WalletScreen /> : <Navigate to="/login" />}
-        />
-        <Route
-          path="/transaction-history"
-          element={token ? <TransactionHistory /> : <Navigate to="/login" />}
-        />
-        <Route
-          path="/transaction-verification"
-          element={token ? <AdminPanel /> : <Navigate to="/login" />}
-        />
-        <Route
-          path="/withdrawals"
-          element={token ? <WithdrawalScreen /> : <Navigate to="/login" />}
-        />
-        <Route
-          path="/withdrawals-requests"
-          element={
-            token ? <AdminWithdrawalRequests /> : <Navigate to="/login" />
-          }
-        />
-        <Route
-          path="/home"
-          element={token ? <TirangaHome /> : <Navigate to="/login" />}
-        />
-        <Route
-          path="/earnings"
-          element={token ? <EarningsChart /> : <Navigate to="/login" />}
-        />
-        <Route
-          path="/register"
-          element={token ? <RouletteWheel /> : <Register />}
-        />
-        <Route
-          path="/update-upi"
-          element={token ? <UpdateUpi /> : <Navigate to="/login" />}
-        />
-        {/* Redirect to Login by default */}
-        <Route path="/" element={<Navigate to="/login" />} />
-      </Routes>
-    </Router>
+    <div className="antialiased text-slate-200 min-h-screen bg-[#0f172a] selection:bg-indigo-500/30">
+      <Toaster
+// ... existing code ...
+        }}
+      />
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          {/* User Routes */}
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <Game />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/wallet"
+            element={
+              <ProtectedRoute>
+                <Wallet />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/history"
+            element={
+              <ProtectedRoute>
+                <History />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Admin Routes */}
+          <Route path="/admin" element={<AdminRoute />}>
+            <Route index element={<Dashboard />} />
+            <Route path="deposits" element={<Deposits />} />
+            <Route path="withdrawals" element={<Withdrawals />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+
+        </Routes>
+      </AuthProvider>
+    </div>
   );
 }
 
-export default App;
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <Game />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/wallet"
+            element={
+              <ProtectedRoute>
+                <Wallet />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/history"
+            element={
+              <ProtectedRoute>
+                <History />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Fallback route */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </div>
+  );
+}
