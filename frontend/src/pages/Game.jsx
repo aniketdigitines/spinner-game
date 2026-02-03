@@ -6,7 +6,7 @@ import Spinner from '../components/game/Spinner';
 import { Button, Input, Card } from '../components/ui/components';
 import api from '../services/api';
 import toast from 'react-hot-toast';
-import { History as HistoryIcon } from 'lucide-react';
+import { History as HistoryIcon, Trash2 } from 'lucide-react';
 
 // Simplified Colors for 10 numbers
 const COLORS = [
@@ -26,6 +26,22 @@ export default function Game() {
   const [showResult, setShowResult] = useState(false);
   const [myBids, setMyBids] = useState([]);
 
+  // Fetch current round bids when spinnerId changes
+  useEffect(() => {
+    if (spinnerState.spinnerId) {
+      api
+        .get('/game/bids/my')
+        .then((res) => {
+          // Filter bids for the current round only
+          const currentRoundBids = res.data.filter(
+            (b) => b.spinnerId === spinnerState.spinnerId,
+          );
+          setMyBids(currentRoundBids);
+        })
+        .catch((err) => console.error('Failed to fetch bids', err));
+    }
+  }, [spinnerState.spinnerId]);
+
   // Watch for winner to refresh balance & show result
   useEffect(() => {
     if (winner && spinnerState.isBreakTime) {
@@ -36,6 +52,7 @@ export default function Game() {
       }, 9000);
       return () => clearTimeout(timer);
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowResult(false);
     }
   }, [winner, spinnerState.isBreakTime, refreshProfile]);
@@ -46,12 +63,16 @@ export default function Game() {
   };
 
   const handlePlaceBid = async () => {
+    if (myBids.length > 0) {
+      toast.error('You can only place one bet per round!');
+      return;
+    }
     if (!selectedBetValue || !betAmount) {
       toast.error('Select an option and enter amount');
       return;
     }
-    // Betting is closed during break time (spinning) or last 3 seconds
-    if (spinnerState.isBreakTime || spinnerState.timer < 3) {
+    // Betting is closed during break time (spinning) or last 5 seconds (aligned with backend)
+    if (spinnerState.isBreakTime || spinnerState.timer < 5) {
       toast.error('Betting Closed! Wait for next round.');
       return;
     }
@@ -68,10 +89,30 @@ export default function Game() {
       });
       toast.success('Bid Placed!');
       refreshProfile();
-      // Quick visual add
-      setMyBids((prev) => [{ ...data, temp: true }, ...prev]);
+
+      // Add new bid to list
+      setMyBids((prev) => [data, ...prev]);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to place bid');
+    }
+  };
+
+  const handleCancelBid = async (bidId) => {
+    // Check if cancellation is allowed (time > 5s)
+    if (spinnerState.isBreakTime || spinnerState.timer < 5) {
+      toast.error('Too late to cancel bet!');
+      return;
+    }
+
+    try {
+      await api.delete(`/game/bids/${bidId}`);
+      toast.success('Bid Cancelled');
+      refreshProfile();
+
+      // Remove from local list
+      setMyBids((prev) => prev.filter((b) => b._id !== bidId));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to cancel bid');
     }
   };
 
@@ -124,7 +165,7 @@ export default function Game() {
       {/* Recent Winner Banner - Only shows AFTER spin completes (controlled by showResult) */}
       {showResult && winner && (
         <div className="text-center mb-6 animate-fade-in-up">
-          <div className="inline-block bg-linear-to-b from-yellow-400/20 to-yellow-600/10 border border-yellow-500/30 rounded-xl p-4 min-w-[200px] backdrop-blur-md relative overflow-hidden">
+          <div className="inline-block bg-linear-to-b from-yellow-400/20 to-yellow-600/10 border border-yellow-500/30 rounded-xl p-4 min-w-50 backdrop-blur-md relative overflow-hidden">
             <div className="absolute inset-0 bg-yellow-500/10 animate-pulse"></div>
             <span className="text-xs text-yellow-500 font-bold uppercase tracking-widest block mb-1 relative z-10">
               Winner
@@ -146,7 +187,9 @@ export default function Game() {
         className={`transition-all duration-300 ${spinnerState.isBreakTime ? 'opacity-50 pointer-events-none grayscale' : 'opacity-100'}`}
       >
         {/* Selection Grid - Displaying BOTH Colors and Numbers */}
-        <Card className="border-t border-slate-700/50 bg-slate-800/80 backdrop-blur-xl space-y-6">
+        <Card
+          className={`border-t border-slate-700/50 bg-slate-800/80 backdrop-blur-xl space-y-6 ${myBids.length > 0 ? 'opacity-50 pointer-events-none grayscale' : ''}`}
+        >
           {/* Color Row */}
           <div>
             <div className="text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">
@@ -231,11 +274,15 @@ export default function Game() {
               />
               <Button
                 size="sm"
-                className="px-8 bg-linear-to-r from-indigo-600 to-purple-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 border border-indigo-400/20"
+                className={`px-8 shadow-lg border transition-all ${
+                  myBids.length > 0
+                    ? 'bg-slate-700 border-slate-600 text-slate-400 shadow-none cursor-not-allowed'
+                    : 'bg-linear-to-r from-indigo-600 to-purple-600 hover:to-purple-700 shadow-indigo-500/25 border-indigo-400/20'
+                }`}
                 onClick={handlePlaceBid}
-                disabled={spinnerState.isBreakTime}
+                disabled={spinnerState.isBreakTime || myBids.length > 0}
               >
-                PLACE BET
+                {myBids.length > 0 ? 'BET PLACED' : 'PLACE BET'}
               </Button>
             </div>
           </div>
@@ -244,14 +291,17 @@ export default function Game() {
         {/* My Bets Section */}
         {myBids.length > 0 && (
           <div className="mt-6">
-            <h3 className="text-sm font-bold text-slate-400 mb-3 uppercase tracking-wide">
-              Your Bets
+            <h3 className="text-sm font-bold text-slate-400 mb-3 uppercase tracking-wide flex justify-between items-center">
+              <span>Your Bets</span>
+              <span className="text-xs text-slate-500 font-normal normal-case">
+                Cancel enabled until 5s left
+              </span>
             </h3>
             <div className="space-y-2">
               {myBids.map((bid, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between bg-slate-800/50 p-3 rounded-lg border border-slate-700/50 animate-fade-in-left"
+                  className="flex items-center justify-between bg-slate-800/50 p-3 rounded-lg border border-slate-700/50 animate-fade-in-left group"
                 >
                   <div className="flex items-center gap-3">
                     <div
@@ -264,12 +314,24 @@ export default function Game() {
                           : `Number ${bid.betValue}`}
                       </div>
                       <div className="text-xs text-slate-500">
-                        PAYS {bid.betType === 'color' ? '2x' : '9x'}
+                        {bid.betType === 'color' ? '2x Payout' : '9x Payout'}
                       </div>
                     </div>
                   </div>
-                  <div className="font-bold text-green-400">
-                    ₹{bid.betAmount}
+                  <div className="flex items-center gap-3">
+                    <div className="font-bold text-green-400">
+                      ₹{bid.betAmount}
+                    </div>
+                    {/* Cancel Button - Only show if cancellation is possible */}
+                    {!spinnerState.isBreakTime && spinnerState.timer >= 5 && (
+                      <button
+                        onClick={() => handleCancelBid(bid._id)}
+                        className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-full transition-colors"
+                        title="Cancel Bet"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

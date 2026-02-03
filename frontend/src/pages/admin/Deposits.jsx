@@ -1,12 +1,22 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import { Card, Button } from '../../components/ui/components';
-import { Check, X, Clock, ExternalLink } from 'lucide-react';
+import { Card } from '../../components/ui/components';
+import { Check, X } from 'lucide-react';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
 
 export default function Deposits() {
   const [deposits, setDeposits] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Confirmation State
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'warning',
+    onConfirm: () => {},
+  });
 
   const fetchDeposits = async () => {
     try {
@@ -23,20 +33,37 @@ export default function Deposits() {
     fetchDeposits();
   }, []);
 
-  const handleAction = async (id, status) => {
+  const executeAction = async (id, status) => {
     try {
       await api.put(`/admin/deposits/${id}/status`, { status });
       toast.success(`Deposit ${status}`);
-      fetchDeposits(); // Refresh list
+      fetchDeposits();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Action failed');
     }
+  };
+
+  const confirmAction = (deposit, status) => {
+    const isApprove = status === 'approved';
+    setModal({
+      isOpen: true,
+      title: isApprove ? 'Approve Deposit?' : 'Reject Deposit?',
+      message: `Are you sure you want to ${status} deposit of ₹${deposit.amount} for ${deposit.userId?.username}? ${isApprove ? 'This will credit the user wallet.' : 'This cannot be undone.'}`,
+      type: isApprove ? 'default' : 'danger',
+      onConfirm: () => executeAction(deposit._id, status),
+    });
   };
 
   if (loading) return <div className="text-slate-400">Loading requests...</div>;
 
   return (
     <div className="space-y-6">
+      <ConfirmationModal
+        isOpen={modal.isOpen}
+        onClose={() => setModal({ ...modal, isOpen: false })}
+        {...modal}
+      />
+
       <Card className="p-0 overflow-hidden bg-slate-900 border-slate-800">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-400">
@@ -76,14 +103,14 @@ export default function Deposits() {
                     </td>
                     <td className="p-4 flex justify-end gap-2">
                       <button
-                        onClick={() => handleAction(deposit._id, 'approved')}
+                        onClick={() => confirmAction(deposit, 'approved')}
                         className="p-2 bg-green-500/10 text-green-400 rounded-lg hover:bg-green-500 hover:text-white transition-all border border-green-500/20"
                         title="Approve"
                       >
                         <Check size={16} />
                       </button>
                       <button
-                        onClick={() => handleAction(deposit._id, 'rejected')}
+                        onClick={() => confirmAction(deposit, 'rejected')}
                         className="p-2 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500 hover:text-white transition-all border border-red-500/20"
                         title="Reject"
                       >

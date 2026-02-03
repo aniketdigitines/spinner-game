@@ -17,27 +17,49 @@ import Settings from './pages/admin/Settings';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-// ... existing code ...
+
+  if (loading)
+    return (
+      <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center text-white gap-4">
+        <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-slate-400 animate-pulse">Loading Game...</p>
+      </div>
+    );
+
   if (!user) return <Navigate to="/login" replace />;
 
   return children;
 };
 
 const AdminRoute = () => {
-    const { user, loading } = useAuth();
-    if (loading) return <div>Loading...</div>;
-    return user && user.role === 'admin' ? (
-        <AdminLayout>
-            <Outlet />
-        </AdminLayout>
-    ) : <Navigate to="/" />;
+  const { user, loading } = useAuth();
+  if (loading) return <div>Loading...</div>;
+  return user && user.role === 'admin' ? (
+    <AdminLayout>
+      <Outlet />
+    </AdminLayout>
+  ) : (
+    <Navigate to="/" />
+  );
 };
 
 export default function App() {
   return (
     <div className="antialiased text-slate-200 min-h-screen bg-[#0f172a] selection:bg-indigo-500/30">
       <Toaster
-// ... existing code ...
+        position="top-center"
+        toastOptions={{
+          style: {
+            background: '#1e293b',
+            color: '#fff',
+            border: '1px solid #334155',
+          },
+          success: {
+            iconTheme: {
+              primary: '#6366f1',
+              secondary: '#fff',
+            },
+          },
         }}
       />
       <AuthProvider>
@@ -86,45 +108,6 @@ export default function App() {
             <Route path="withdrawals" element={<Withdrawals />} />
             <Route path="settings" element={<Settings />} />
           </Route>
-
-        </Routes>
-      </AuthProvider>
-    </div>
-  );
-}
-
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <Game />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/wallet"
-            element={
-              <ProtectedRoute>
-                <Wallet />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/history"
-            element={
-              <ProtectedRoute>
-                <History />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
 
           {/* Fallback route */}
           <Route path="*" element={<Navigate to="/" replace />} />

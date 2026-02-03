@@ -3,10 +3,20 @@ import api from '../../services/api';
 import toast from 'react-hot-toast';
 import { Card } from '../../components/ui/components';
 import { Check, X } from 'lucide-react';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
 
 export default function Withdrawals() {
   const [withdrawals, setWithdrawals] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Confirmation State
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'warning',
+    onConfirm: () => {},
+  });
 
   const fetchWithdrawals = async () => {
     try {
@@ -23,7 +33,7 @@ export default function Withdrawals() {
     fetchWithdrawals();
   }, []);
 
-  const handleAction = async (id, status) => {
+  const executeAction = async (id, status) => {
     try {
       await api.put(`/admin/withdrawals/${id}/status`, { status });
       toast.success(`Withdrawal ${status}`);
@@ -33,10 +43,27 @@ export default function Withdrawals() {
     }
   };
 
+  const confirmAction = (req, status) => {
+    const isApprove = status === 'Approved';
+    setModal({
+      isOpen: true,
+      title: isApprove ? 'Approve Withdrawal?' : 'Deny Withdrawal?',
+      message: `Are you sure you want to ${isApprove ? 'approve' : 'deny'} withdrawal of ₹${req.amount} for ${req.userId?.username}? ${!isApprove ? 'The funds will be returned to user wallet.' : ''}`,
+      type: isApprove ? 'default' : 'danger',
+      onConfirm: () => executeAction(req._id, status),
+    });
+  };
+
   if (loading) return <div className="text-slate-400">Loading requests...</div>;
 
   return (
     <div className="space-y-6">
+      <ConfirmationModal
+        isOpen={modal.isOpen}
+        onClose={() => setModal({ ...modal, isOpen: false })}
+        {...modal}
+      />
+
       <Card className="p-0 overflow-hidden bg-slate-900 border-slate-800">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-400">
@@ -78,14 +105,14 @@ export default function Withdrawals() {
                     </td>
                     <td className="p-4 flex justify-end gap-2">
                       <button
-                        onClick={() => handleAction(req._id, 'Approved')}
+                        onClick={() => confirmAction(req, 'Approved')}
                         className="p-2 bg-green-500/10 text-green-400 rounded-lg hover:bg-green-500 hover:text-white transition-all border border-green-500/20"
                         title="Approve"
                       >
                         <Check size={16} />
                       </button>
                       <button
-                        onClick={() => handleAction(req._id, 'Denied')}
+                        onClick={() => confirmAction(req, 'Denied')}
                         className="p-2 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500 hover:text-white transition-all border border-red-500/20"
                         title="Deny"
                       >

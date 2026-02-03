@@ -28,6 +28,18 @@ exports.placeBid = async (req, res) => {
   }
 
   try {
+    // 2.5 Check if user already placed a bid for this round
+    const existingBid = await Bid.findOne({
+      userId,
+      spinnerId: spinnerState.spinnerId,
+    });
+
+    if (existingBid) {
+      return res
+        .status(400)
+        .json({ message: 'You can only place one bet per round' });
+    }
+
     // 3. Deduct balance Atomically
     const user = await User.findOneAndUpdate(
       { _id: userId, walletBalance: { $gte: betAmount } },

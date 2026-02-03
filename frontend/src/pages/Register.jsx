@@ -21,7 +21,7 @@ export default function Register() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-[#0f172a]">
-      <div className="absolute inset-0 bg-gradient-to-bl from-indigo-500/10 via-purple-500/5 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-linear-to-bl from-indigo-500/10 via-purple-500/5 to-transparent pointer-events-none" />
 
       <div className="w-full max-w-md space-y-8 z-10">
         <div className="text-center">
@@ -59,7 +59,7 @@ export default function Register() {
 
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 border-none"
+              className="w-full bg-linear-to-r from-indigo-600 to-purple-600 border-none"
               size="lg"
               isLoading={isLoading}
             >

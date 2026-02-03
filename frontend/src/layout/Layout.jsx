@@ -12,7 +12,7 @@ export const Navbar = () => {
           <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center text-white font-bold text-lg">
             D
           </div>
-          <span className="font-bold text-xl bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
+          <span className="font-bold text-xl bg-clip-text text-transparent bg-linear-to-r from-indigo-400 to-purple-400">
             GAME SPINNER
           </span>
         </Link>

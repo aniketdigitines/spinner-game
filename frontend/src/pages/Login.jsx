@@ -21,7 +21,7 @@ export default function Login() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-[#0f172a]">
       {/* Background enhancement */}
-      <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500/10 via-purple-500/5 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-linear-to-tr from-indigo-500/10 via-purple-500/5 to-transparent pointer-events-none" />
 
       <div className="w-full max-w-md space-y-8 z-10">
         <div className="text-center space-y-2">
